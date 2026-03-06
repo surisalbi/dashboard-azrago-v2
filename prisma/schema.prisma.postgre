@@ -1,0 +1,682 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model locations {
+  id               Int                @id @default(autoincrement())
+  name             String             @unique
+  attractionticket attractionticket[]
+  bus              bus[]
+  hotel            hotel[]
+  Renamedpackage   Renamedpackage[]
+  rentalcar        rentalcar[]
+  resto            resto[]
+  touristspot      touristspot[]
+
+  @@map("locations")
+}
+
+model attractionticket {
+  id         Int        @id @default(autoincrement())
+  name       String
+  location   String?
+  locationId Int?
+  price      Float?
+  contact    String?
+  createdAt  DateTime   @default(now())
+  locations  locations? @relation(fields: [locationId], references: [id])
+
+  @@index([locationId])
+  @@map("attractionticket")
+}
+
+model Renamedpackage {
+  id         Int        @id @default(autoincrement())
+  name       String
+  city       String?
+  locationId Int?
+  price      Float?
+  commission Int?
+  details    String?    // @db.Text dihapus karena PostgreSQL punya text native
+  contact    String?
+  createdAt  DateTime   @default(now())
+  locations  locations? @relation(fields: [locationId], references: [id])
+
+  @@index([locationId])
+  @@map("package")  // Tetap map ke table "package"
+}
+
+model bus {
+  id          Int          @id @default(autoincrement())
+  provider    String
+  city        String?
+  locationId  Int?
+  seatCount   Int?
+  pricePerDay Float?
+  contact     String?
+  createdAt   DateTime     @default(now())
+  inquiries   InquiryBus[]
+  locations   locations?   @relation(fields: [locationId], references: [id])
+
+  @@index([locationId])
+  @@map("bus")
+}
+
+model InquiryBus {
+  id              String           @id @default(cuid())
+  inquiryId       String
+  busId           Int
+  additionalCosts AdditionalCost[]
+  bus             bus              @relation(fields: [busId], references: [id])
+  inquiry         Inquiry          @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+
+  @@unique([inquiryId, busId])
+  @@index([busId])
+  @@map("InquiryBus")
+}
+
+model hotel {
+  id         Int            @id @default(autoincrement())
+  name       String
+  address    String?
+  city       String?
+  locationId Int?
+  price      Float?
+  contact    String?
+  createdAt  DateTime       @default(now())
+  inquiries  InquiryHotel[]
+  locations  locations?     @relation(fields: [locationId], references: [id])
+
+  @@index([locationId])
+  @@map("hotel")
+}
+
+model InquiryHotel {
+  id              String           @id @default(cuid())
+  inquiryId       String
+  hotelId         Int
+  additionalCosts AdditionalCost[]
+  hotel           hotel            @relation(fields: [hotelId], references: [id])
+  inquiry         Inquiry          @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+
+  @@unique([inquiryId, hotelId])
+  @@index([hotelId])
+  @@map("InquiryHotel")
+}
+
+model rentalcar {
+  id          Int                @id @default(autoincrement())
+  brand       String
+  model       String
+  city        String?
+  locationId  Int?
+  pricePerDay Float?
+  contact     String?
+  createdAt   DateTime           @default(now())
+  inquiries   InquiryRentalCar[]
+  locations   locations?         @relation(fields: [locationId], references: [id])
+
+  @@index([locationId])
+  @@map("rentalcar")
+}
+
+model InquiryRentalCar {
+  id              String           @id @default(cuid())
+  inquiryId       String
+  rentalCarId     Int
+  additionalCosts AdditionalCost[]
+  inquiry         Inquiry          @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  rentalCar       rentalcar        @relation(fields: [rentalCarId], references: [id])
+
+  @@unique([inquiryId, rentalCarId])
+  @@index([rentalCarId])
+  @@map("InquiryRentalCar")
+}
+
+model resto {
+  id         Int            @id @default(autoincrement())
+  name       String
+  address    String?
+  city       String?
+  locationId Int?
+  price      Float?
+  contact    String?
+  createdAt  DateTime       @default(now())
+  inquiries  InquiryResto[]
+  locations  locations?     @relation(fields: [locationId], references: [id])
+
+  @@index([locationId])
+  @@map("resto")
+}
+
+model InquiryResto {
+  id              String           @id @default(cuid())
+  inquiryId       String
+  restoId         Int
+  additionalCosts AdditionalCost[]
+  inquiry         Inquiry          @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  resto           resto            @relation(fields: [restoId], references: [id])
+
+  @@unique([inquiryId, restoId])
+  @@index([restoId])
+  @@map("InquiryResto")
+}
+
+model touristspot {
+  id         Int                  @id @default(autoincrement())
+  name       String
+  address    String?
+  city       String?
+  locationId Int?
+  ticket     Int?
+  contact    String?
+  createdAt  DateTime             @default(now())
+  inquiries  InquiryTouristSpot[]
+  locations  locations?           @relation(fields: [locationId], references: [id])
+
+  @@index([locationId])
+  @@map("touristspot")
+}
+
+model InquiryTouristSpot {
+  id              String           @id @default(cuid())
+  inquiryId       String
+  touristSpotId   Int
+  additionalCosts AdditionalCost[]
+  inquiry         Inquiry          @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  touristSpot     touristspot      @relation(fields: [touristSpotId], references: [id])
+
+  @@unique([inquiryId, touristSpotId])
+  @@index([touristSpotId])
+  @@map("InquiryTouristSpot")
+}
+
+model PaymentStatus {
+  id                    String   @id @default(cuid())
+  inquiryId             String   @unique
+  approvedOwner         Boolean  @default(false)
+  dpPaid                Boolean  @default(false)
+  invoiceRequest        Boolean  @default(false)
+  invoiceUrl            String?
+  notifyOwner           Boolean  @default(false)
+  finalPaymentRequested Boolean  @default(false)
+  fullyPaid             Boolean  @default(false)
+  updatedAt             DateTime @updatedAt
+  createdAt             DateTime @default(now())
+  inquiry               Inquiry  @relation(fields: [inquiryId], references: [id])
+
+  @@map("PaymentStatus")
+}
+
+model FinanceReport {
+  id              String   @id @default(cuid())
+  inquiryId       String   @unique
+  dpInvoiceUrl    String?
+  dpReceiptUrl    String?
+  finalInvoiceUrl String?
+  finalReceiptUrl String?
+  profit          Float    @default(0)
+  loss            Float    @default(0)
+  notes           String?
+  archived        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  inquiry         Inquiry  @relation(fields: [inquiryId], references: [id])
+
+  @@map("FinanceReport")
+}
+
+model User {
+  id                  Int                 @id @default(autoincrement())
+  username            String              @unique
+  password            String
+  fullname            String
+  role                String
+  createdAt           DateTime            @default(now())
+
+  consultantInquiries ConsultantInquiry[]
+  costings            Costing[]
+  inquiries           Inquiry[]
+  invoiceAsAdmin      InvoiceAssignment[] @relation("InvoiceAdmin")
+  invoiceAsConsultant InvoiceAssignment[] @relation("InvoiceConsultant")
+  invoiceAsSales      InvoiceAssignment[] @relation("InvoiceSales")
+  leads               Lead[]
+  verifiedPayments    Payment[]           @relation("PaymentVerifier")
+
+  notifications       Notification[]
+  sentNotifications   Notification[]      @relation("NotificationSender")
+
+<<<<<<<< HEAD:prisma/schema.prisma.postgre
+========
+  assignedRundowns    Rundown[]           @relation("RundownAssignedTo")
+
+>>>>>>>> 121d9646145bca2af9ba8089a4e67debca71b493:prisma/schema.prisma postgres
+  @@map("User")
+}
+
+model Lead {
+  id                 String      @id
+  userId             Int?
+  companyName        String?
+  picName            String
+  picPosition        String?
+  contact            String
+  email              String?
+  location           String?
+  clientType         String?
+  leadSource         String?
+  visitType          String?
+  destination        String?
+  estimatedPax       Int?
+  estimatedDuration  Int?
+  estimatedDate      DateTime?
+  specialRequest     String?
+  inquiryDate        DateTime?
+  proposalDate       DateTime?
+  packageName        String?
+  estimatedPrice     Float?
+  proposalLink       String?
+  leadStatus         LeadStatus?
+  statusReason       String?
+  lastStatusUpdate   DateTime?
+  internalNotes      String?
+  nextActionDeadline DateTime?
+  finalStatus        DealStatus?
+  finalReason        String?
+  finalDate          DateTime?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  inquiries          Inquiry[]
+  user               User?       @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("Lead")
+}
+
+model Inquiry {
+  id                  String               @id
+  leadId              String
+  salesId             Int
+  companyName         String?
+  picName             String
+  picPosition         String?
+  contact             String
+  email               String?
+  location            String?
+  sourceProspect      String?
+  inquiryDate         DateTime
+  inquiryTime         String?
+  visitType           String?
+  destinations        String?
+  pax                 Int?
+  paxType             String?
+  durationDays        Int?
+  durationNights      Int?
+  departureEstimate   DateTime?
+  budgetPerPerson     Int?
+  activities          String?
+  additionalNeeds     String?
+  statusLeads         LeadStatus?          @default(COLD)
+  statusInquiry       DealStatus?          @default(HOLD)
+  internalNotes       String?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @updatedAt
+  paymentSummary      String?              @default("UNPAID")
+  additionalCosts     AdditionalCost[]
+  consultantInquiries ConsultantInquiry[]
+  costing             Costing?
+  financeReport       FinanceReport?
+  lead                Lead                 @relation(fields: [leadId], references: [id])
+  sales               User                 @relation(fields: [salesId], references: [id])
+  busTypes            InquiryBus[]
+  hotelTypes          InquiryHotel[]
+  carTypes            InquiryRentalCar[]
+  restoTypes          InquiryResto[]
+  touristSpotsTypes   InquiryTouristSpot[]
+  invoiceAssignment   InvoiceAssignment?
+  payments            Payment[]
+  paymentStatus       PaymentStatus?
+  rundown             Rundown[]
+
+  @@index([leadId])
+  @@index([salesId])
+  @@map("Inquiry")
+}
+
+model ConsultantInquiry {
+  id           String           @id @default(cuid())
+  inquiryId    String
+  consultantId Int
+  status       ConsultantStatus @default(RECEIVED)
+  notes        String?
+  assignedAt   DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  isComplete   Boolean          @default(false)
+  consultant   User             @relation(fields: [consultantId], references: [id])
+  inquiry      Inquiry          @relation(fields: [inquiryId], references: [id])
+
+  @@index([inquiryId])
+  @@index([consultantId])
+  @@map("ConsultantInquiry")
+}
+
+model Costing {
+  id           String        @id @default(cuid())
+  inquiryId    String        @unique
+  consultantId Int?
+  subtotal     Float         @default(0)
+  tax          Float         @default(0)
+  total        Float         @default(0)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  consultant   User?         @relation(fields: [consultantId], references: [id])
+  inquiry      Inquiry       @relation(fields: [inquiryId], references: [id])
+  items        CostingItem[]
+
+  @@index([consultantId])
+  @@index([inquiryId])
+  @@map("Costing")
+}
+
+model Rundown {
+<<<<<<<< HEAD:prisma/schema.prisma.postgre
+  id        String       @id @default(cuid())
+  inquiryId String
+  title     String?
+  notes     String?
+  isLocked  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+  inquiry   Inquiry      @relation(fields: [inquiryId], references: [id])
+  days      RundownDay[]
+
+  @@index([inquiryId])
+  @@map("Rundown")
+========
+  id                String          @id @default(cuid())
+  inquiryId         String
+  title             String?
+  notes             String?         @db.Text
+  isLocked          Boolean         @default(false)
+  
+  assignmentStatus  String?         // 'PENDING', 'APPROVED', 'REJECTED', 'REVISED'
+  assignedToId      Int?            // ID owner yang ditunjuk
+  assignedAt        DateTime?       // Tanggal assignment
+  
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+  
+  // Relations
+  inquiry           Inquiry         @relation(fields: [inquiryId], references: [id])
+  days              RundownDay[]
+  assignedTo        User?           @relation(fields: [assignedToId], references: [id], name: "RundownAssignedTo")
+  
+  @@index([inquiryId])
+  @@index([assignedToId])
+  @@index([assignmentStatus])
+  @@index([isLocked])
+>>>>>>>> 121d9646145bca2af9ba8089a4e67debca71b493:prisma/schema.prisma postgres
+}
+
+model RundownDay {
+  id        String        @id @default(cuid())
+  rundownId String
+  dayNumber Int
+  title     String?
+  date      DateTime?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  rundown   Rundown       @relation(fields: [rundownId], references: [id])
+  items     RundownItem[]
+
+  @@index([rundownId])
+  @@map("RundownDay")
+}
+
+model RundownItem {
+  id            String          @id @default(cuid())
+  dayId         String
+  time          String?
+  title         String
+  notes         String?
+  order         Int             @default(0)
+  category      RundownCategory
+  referenceId   Int?
+  referenceType String?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+  day           RundownDay      @relation(fields: [dayId], references: [id])
+
+  @@index([dayId])
+  @@map("RundownItem")
+}
+
+model InvoiceAssignment {
+  id                    String        @id @default(cuid())
+  inquiryId             String        @unique
+  consultantId          Int
+  salesId               Int
+  adminId               Int
+  status                InvoiceStatus @default(SENT)
+  notes                 String?
+  assignedAt            DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+  isComplete            Boolean       @default(false)
+  calculatedGrandTotal  Float?        @default(0)
+  calculatedPricePerPax Float?        @default(0)
+  admin                 User          @relation("InvoiceAdmin", fields: [adminId], references: [id])
+  consultant            User          @relation("InvoiceConsultant", fields: [consultantId], references: [id])
+  inquiry               Inquiry       @relation(fields: [inquiryId], references: [id])
+  sales                 User          @relation("InvoiceSales", fields: [salesId], references: [id])
+
+  @@index([consultantId])
+  @@index([salesId])
+  @@index([adminId])
+  @@map("InvoiceAssignment")
+}
+
+model AdditionalCost {
+  id                   String              @id @default(cuid())
+  inquiryId            String
+  inquiryBusId         String?
+  inquiryHotelId       String?
+  inquiryRestoId       String?
+  inquiryRentalCarId   String?
+  inquiryTouristSpotId String?
+  vendorId             Int
+  vendorType           String
+  itemName             String
+  description          String?
+  price                Float               @default(0)
+  quantity             Int                 @default(1)
+  unit                 String              @default("unit")
+  createdAt            DateTime            @default(now())
+  updatedAt            DateTime            @updatedAt
+  isActive             Boolean             @default(true)
+  inquiryBus           InquiryBus?         @relation(fields: [inquiryBusId], references: [id])
+  inquiryHotel         InquiryHotel?       @relation(fields: [inquiryHotelId], references: [id])
+  inquiry              Inquiry             @relation(fields: [inquiryId], references: [id])
+  inquiryRentalCar     InquiryRentalCar?   @relation(fields: [inquiryRentalCarId], references: [id])
+  inquiryResto         InquiryResto?       @relation(fields: [inquiryRestoId], references: [id])
+  inquiryTouristSpot   InquiryTouristSpot? @relation(fields: [inquiryTouristSpotId], references: [id])
+  costingItems         CostingItem[]
+
+  @@unique([inquiryId, vendorId, vendorType, itemName, price, quantity])
+  @@index([inquiryId])
+  @@index([vendorId, vendorType])
+  @@index([inquiryBusId])
+  @@index([inquiryHotelId])
+  @@index([inquiryRestoId])
+  @@index([inquiryRentalCarId])
+  @@index([inquiryTouristSpotId])
+  @@map("AdditionalCost")
+}
+
+model CostingItem {
+  id               String          @id @default(cuid())
+  costingId        String
+  itemType         CostingItemType @default(VENDOR_BASE)
+  vendorId         Int?
+  vendorType       String?
+  additionalCostId String?
+  title            String
+  description      String?
+  qty              Int             @default(1)
+  price            Float           @default(0)
+  unit             String?         @default("unit")
+  vendorName       String?
+  vendorContact    String?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  additionalCost   AdditionalCost? @relation(fields: [additionalCostId], references: [id])
+  costing          Costing         @relation(fields: [costingId], references: [id])
+
+  @@index([costingId])
+  @@index([vendorId, vendorType])
+  @@index([additionalCostId])
+  @@map("CostingItem")
+}
+
+model Payment {
+  id            String            @id @default(cuid())
+  inquiryId     String
+  amount        Float
+  paymentType   PaymentType
+  paymentDate   DateTime
+  dueDate       DateTime?
+  status        PaymentStatusEnum @default(PENDING)
+  proofUrl      String?
+  receiptUrl    String?
+  notes         String?
+  bankName      String?
+  accountName   String?
+  accountNumber String?
+  verifiedBy    Int?
+  verifiedAt    DateTime?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+  currency      String?           @default("IDR")
+  method        String?           @default("MANUAL")
+  title         String?
+  inquiry       Inquiry           @relation(fields: [inquiryId], references: [id], onDelete: Cascade)
+  verifier      User?             @relation("PaymentVerifier", fields: [verifiedBy], references: [id])
+
+  @@index([inquiryId])
+  @@index([status])
+  @@index([paymentType])
+  @@index([verifiedBy])
+  @@map("Payment")
+}
+
+model Notification {
+  id           String     @id @default(cuid())
+  userId       Int        // Penerima notifikasi
+  senderId     Int?       // Pengirim notifikasi (optional)
+  
+  // Entity reference (polymorphic relationship)
+  entityType   String     // 'PAYMENT', 'INVOICE', 'RUNDOWN', 'INQUIRY', 'LEAD', dll
+  entityId     String     // ID dari entity terkait
+  
+  // Content
+  title        String
+  message      String
+  type         String     // 'APPROVAL_NEEDED', 'APPROVED', 'REJECTED', 'INFO', 'WARNING'
+  priority     String     @default("NORMAL") // 'LOW', 'NORMAL', 'HIGH', 'URGENT'
+  
+  // Action/Status
+  actionRequired Boolean  @default(false)
+  actionType     String?  // 'APPROVE', 'REVIEW', 'VERIFY', dll
+  actionUrl      String?  // URL untuk direct action
+  isRead        Boolean   @default(false)
+  isArchived    Boolean   @default(false)
+  
+  // Metadata
+  metadata      String?   // JSON data tambahan
+  readAt        DateTime?
+  actionTakenAt DateTime?
+  
+  // Timestamps
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  // Relations
+  user          User      @relation(fields: [userId], references: [id])
+  sender        User?     @relation("NotificationSender", fields: [senderId], references: [id])
+  
+  // Indexes
+  @@index([userId])
+  @@index([entityType, entityId])
+  @@index([type])
+  @@index([priority])
+  @@index([isRead])
+  @@index([isArchived])
+  @@index([createdAt])
+  @@index([actionRequired])
+  @@map("Notification")
+}
+
+// ENUMS TETAP SAMA
+enum RundownCategory {
+  HOTEL
+  TRANSPORT
+  RESTO
+  TOURIST_SPOT
+  ATTRACTION
+  FREE_TEXT
+}
+
+enum ConsultantStatus {
+  RECEIVED
+  REVIEWING
+  PROPOSAL
+  NEGOTIATION
+  CLOSED
+}
+
+enum LeadStatus {
+  HOT
+  WARM
+  COLD
+}
+
+enum DealStatus {
+  DEAL
+  LOST
+  HOLD
+  EXPIRED
+}
+
+enum InvoiceStatus {
+  SENT
+  ONPROGRESS
+  DONE
+  CANCELLED
+}
+
+enum CostingItemType {
+  VENDOR_BASE
+  VENDOR_ADDITIONAL
+  SERVICE_FEE
+  TAX
+  ADMINISTRATION
+  OTHER
+}
+
+enum PaymentType {
+  DP
+  TERMIN
+  PELUNASAN
+}
+
+enum PaymentStatusEnum {
+  PENDING
+  UPLOADED
+  VERIFIED
+  REJECTED
+  CANCELLED
+}
